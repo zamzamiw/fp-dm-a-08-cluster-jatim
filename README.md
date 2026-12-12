@@ -11,18 +11,22 @@ Analisis Cluster Kesejahteraan Kabupaten/Kota di Provinsi Jawa Timur Menggunakan
 | `dataset/` | 7 file CSV mentah dari BPS tahun 2025 (tanpa diolah). |
 | `peta_jatim_kabkota.geojson` | Batas wilayah 38 kabupaten/kota Jawa Timur (GADM v4.0, dari repositori mahendrayudha/indonesia-geojson). Jika file ini tidak ada, aplikasi mengunduhnya otomatis. |
 | `requirements.txt` | Library Python yang dibutuhkan. |
+| `.streamlit/config.toml` | Tema warna dan pengaturan server (mengaktifkan folder `static/`). |
+| `static/fonts/` | Huruf Plus Jakarta Sans (lisensi SIL Open Font License, dari paket @fontsource). |
 
 ## Halaman aplikasi
 
-1. Beranda: ringkasan hasil dan alur CRISP-DM
-2. Data & Preparation: data mentah, masalah kualitas data, langkah persiapan
-3. EDA: statistik deskriptif, distribusi, peringkat, korelasi, kabupaten vs kota
-4. Seleksi Variabel (TPT): alasan TPT dikeluarkan dan analisis sensitivitas
-5. Penentuan Jumlah Cluster: Elbow, Silhouette, DBI, CHI
-6. Hasil Cluster: profil, heatmap Z-score, PCA, anggota cluster
-7. Peta Sebaran: peta choropleth cluster dan indikator
-8. Validasi & Stabilitas: konsistensi K-Means vs Ward, silhouette, bootstrap, validasi IPM
-9. Wilayah Transisi: wilayah di perbatasan antar cluster
+| Kelompok | Halaman | Isi |
+|---|---|---|
+| Ringkasan | Beranda | Temuan utama, peta cluster, ringkasan tiap cluster, kualitas model, alur CRISP-DM |
+| Data | Data dan persiapan | Data mentah, masalah kualitas data, langkah persiapan |
+| Data | Eksplorasi data | Statistik, sebaran, peringkat, korelasi, kabupaten vs kota |
+| Data | Seleksi variabel | Alasan TPT dikeluarkan dan analisis sensitivitas |
+| Model | Jumlah cluster | Elbow, Silhouette, DBI, CHI |
+| Model | Hasil cluster | Profil, Z-score, PCA, anggota cluster |
+| Model | Validasi | K-Means vs Ward, silhouette per wilayah, bootstrap, validasi IPM |
+| Wilayah | Peta sebaran | Peta cluster dan peta tiap indikator |
+| Wilayah | Wilayah transisi | Wilayah di perbatasan antar cluster |
 
 ## Menjalankan di komputer sendiri
 

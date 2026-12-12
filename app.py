@@ -23,7 +23,7 @@ from sklearn.metrics import (adjusted_rand_score, calinski_harabasz_score, davie
                              silhouette_samples, silhouette_score)
 from sklearn.preprocessing import StandardScaler
 
-st.set_page_config(page_title='Cluster Kesejahteraan Jawa Timur', page_icon='🗺️', layout='wide')
+st.set_page_config(page_title='Atlas Kesejahteraan Jawa Timur', page_icon=':material/map:', layout='wide')
 
 # ----------------------------------------------------------------------------- konstanta
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -216,7 +216,7 @@ def _sederhanakan(ring, langkah=4):
     return [[round(x, 4), round(y, 4)] for x, y in hasil]
 
 
-@st.cache_data(show_spinner='Mengunduh peta batas wilayah (±9 MB)...')
+@st.cache_data(show_spinner='Memuat peta batas wilayah...')
 def muat_geojson():
     lokal = os.path.join(BASE, 'peta_jatim_kabkota.geojson')
     if os.path.exists(lokal):
@@ -242,15 +242,77 @@ def muat_geojson():
 
 
 
-def gambar_peta(geo, data, kolom):
+
+# ----------------------------------------------------------------------------- gaya tampilan
+import plotly.io as pio
+
+TINTA, AKSEN, REDUP, GARIS = '#16242F', '#1E4D6B', '#5B6B78', '#E3E9EE'
+WARNA_TIPE = {'Kabupaten': '#8A9AA6', 'Kota': AKSEN}
+
+pio.templates['atlas'] = go.layout.Template(layout=dict(
+    font=dict(family='Plus Jakarta Sans, system-ui, sans-serif', color=TINTA, size=13),
+    paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+    colorway=[AKSEN, '#8A9AA6', '#d1495b', '#edae49', '#2e8b57'],
+    title=dict(font=dict(size=15, color=TINTA), x=0, xanchor='left', y=0.985, yanchor='top'),
+    xaxis=dict(gridcolor=GARIS, zerolinecolor='#C9D3DB', linecolor='#C9D3DB'),
+    yaxis=dict(gridcolor=GARIS, zerolinecolor='#C9D3DB', linecolor='#C9D3DB'),
+    legend=dict(title_text='', orientation='h', yanchor='bottom', y=1.02, xanchor='left', x=0),
+    hoverlabel=dict(font_family='Plus Jakarta Sans, sans-serif', bgcolor='white'),
+    margin=dict(l=10, r=10, t=78, b=10)))
+pio.templates.default = 'plotly_white+atlas'
+
+st.markdown("""
+<style>
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 400; font-display: swap; src: url('app/static/fonts/plus-jakarta-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 500 600; font-display: swap; src: url('app/static/fonts/plus-jakarta-sans-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 700; font-display: swap; src: url('app/static/fonts/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 800 900; font-display: swap; src: url('app/static/fonts/plus-jakarta-sans-latin-800-normal.woff2') format('woff2'); }
+.stApp :is(p, li, label, h1, h2, h3, h4, h5, h6, td, th, a, button, input, textarea, div, span):not([data-testid="stIconMaterial"]):not([class*="material"]) {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.block-container { padding-top: 2.2rem; max-width: 1280px; }
+h1 { font-weight: 800 !important; letter-spacing: -0.025em; line-height: 1.12 !important; }
+h2, h3 { font-weight: 700 !important; letter-spacing: -0.015em; }
+.stApp p, .stApp li { line-height: 1.6; }
+.stApp .judul-hero { font-size: clamp(2.1rem, 3.8vw, 3.2rem) !important; font-weight: 800 !important; letter-spacing: -0.03em;
+  line-height: 1.06 !important; color: #16242F; max-width: 21ch; margin: 0 0 0.7rem 0; }
+.stApp .lede { font-size: 1.1rem !important; color: #3F4F5B; max-width: 64ch; margin-bottom: 0.6rem; }
+.pengantar { color: #3F4F5B; max-width: 70ch; margin: -0.4rem 0 1.2rem 0; }
+.kartu { border: 1px solid #E3E9EE; border-left: 6px solid var(--w); border-radius: 10px; padding: 14px 16px 12px;
+  margin-bottom: 12px; background: #FFFFFF; }
+.kartu .nama { font-weight: 700; font-size: 1rem; color: #16242F; }
+.kartu .ringkas { color: #5B6B78; font-size: 0.88rem; margin-top: 1px; }
+.kartu .kepala { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.kartu .besar { font-size: 2.4rem; font-weight: 800; color: var(--w); line-height: 0.95; font-variant-numeric: tabular-nums; }
+.kartu .besar small { display: block; font-size: 0.72rem; font-weight: 500; color: #5B6B78; text-align: right; margin-top: 2px; }
+.kartu table.statistik { width: 100%; border-collapse: collapse; margin: 10px 0 8px; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.kartu table.statistik td { padding: 3px 0; border: none; border-top: 1px solid #EEF2F5; color: #3F4F5B; }
+.kartu table.statistik td:last-child { text-align: right; font-weight: 700; color: #16242F; }
+.kartu .anggota { font-size: 0.82rem; color: #5B6B78; line-height: 1.45; }
+[data-testid="stMetricValue"] { font-weight: 800; font-variant-numeric: tabular-nums; }
+[data-testid="stSidebarNav"] { padding-top: 0.4rem; }
+.sumber { font-size: 0.8rem; color: #5B6B78; line-height: 1.5; }
+@media (max-width: 640px) { .judul-hero { max-width: none; } }
+</style>
+""", unsafe_allow_html=True)
+
+
+def tampil(fig):
+    if fig.layout.title.text is None:
+        fig.update_layout(margin=dict(t=40))
+    fig.update_layout(legend_title_text='')
+    st.plotly_chart(fig, theme=None, width='stretch', config={'displaylogo': False})
+
+
+def gambar_peta(geo, data, kolom, tinggi=600, potong=False):
     # Peta digambar sebagai poligon (tanpa basemap/CDN eksternal) agar selalu tampil
     from plotly.colors import sample_colorscale
     info = data.set_index('kode_bps')
     fig = go.Figure()
     if kolom != 'label':
         vmin, vmax = data[kolom].min(), data[kolom].max()
-        skala = 'Reds' if kolom in ('P0', 'TPT') else 'Greens'
-    sudah_legenda = set()
+        skala = 'Reds' if kolom in ('P0', 'TPT') else 'Teal'
+    sudah = set()
     for fitur in geo['features']:
         kode = fitur['properties']['kode_bps']
         if kode not in info.index:
@@ -258,245 +320,336 @@ def gambar_peta(geo, data, kolom):
         r = info.loc[kode]
         xs, ys = [], []
         for poly in fitur['geometry']['coordinates']:
-            ring = poly[0]
-            xs += [pt[0] for pt in ring] + [None]
-            ys += [pt[1] for pt in ring] + [None]
+            xs += [pt[0] for pt in poly[0]] + [None]
+            ys += [pt[1] for pt in poly[0]] + [None]
         if kolom == 'label':
             warna, grup = WARNA[r['label']], r['label']
         else:
             warna = sample_colorscale(skala, [(r[kolom] - vmin) / (vmax - vmin) if vmax > vmin else 0.5])[0]
             grup = None
-        teks = (f"<b>{r['nama_wilayah']}</b><br>Cluster: {r['label']}<br>P0: {r['P0']:.2f}%<br>RLS: {r['RLS']:.2f} th"
-                f"<br>Pengeluaran: Rp{r['PENGELUARAN']:,.0f} rb<br>IPM: {r['IPM']:.2f}")
-        tampil = grup is not None and grup not in sudah_legenda
-        if tampil:
-            sudah_legenda.add(grup)
+        teks = (f"<b>{r['nama_wilayah']}</b><br>{r['label']}<br>Kemiskinan {r['P0']:.2f}%<br>"
+                f"Rata-rata lama sekolah {r['RLS']:.2f} th<br>Pengeluaran Rp{r['PENGELUARAN']:,.0f} rb/th<br>IPM {r['IPM']:.2f}")
+        tampil_legenda = grup is not None and grup not in sudah
+        if tampil_legenda:
+            sudah.add(grup)
         fig.add_trace(go.Scatter(x=xs, y=ys, fill='toself', mode='lines', fillcolor=warna,
-                                 line=dict(color='white', width=0.6), hoveron='fills', hoverinfo='text', text=teks,
-                                 name=grup or r['nama_wilayah'], legendgroup=grup, showlegend=tampil,
+                                 line=dict(color='white', width=0.8), hoveron='fills', hoverinfo='text', text=teks,
+                                 name=grup or r['nama_wilayah'], legendgroup=grup, showlegend=tampil_legenda,
                                  legendrank=URUTAN.index(grup) + 1 if grup else 1000))
     if kolom != 'label':
         fig.add_trace(go.Scatter(x=[None], y=[None], mode='markers', showlegend=False, hoverinfo='skip',
                                  marker=dict(colorscale=skala, cmin=vmin, cmax=vmax, color=[vmin], showscale=True,
-                                             colorbar=dict(title=kolom))))
-    fig.update_xaxes(visible=False)
-    fig.update_yaxes(visible=False, scaleanchor='x', scaleratio=1)
-    fig.update_layout(height=620, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor='white',
-                      legend=dict(orientation='h', yanchor='bottom', y=0.02, xanchor='left', x=0.01,
-                                  traceorder='normal'))
+                                             colorbar=dict(title=dict(text=kolom), thickness=12, len=0.6))))
+    # potong=True: fokus ke daratan utama dan Madura (pulau kecil di utara tidak ditampilkan)
+    fig.update_xaxes(visible=False, range=[110.85, 116.3] if potong else None, constrain='domain')
+    fig.update_yaxes(visible=False, scaleanchor='x', scaleratio=1, range=[-8.85, -6.65] if potong else None, constrain='domain')
+    fig.update_layout(height=tinggi, margin=dict(l=0, r=0, t=0, b=0), dragmode='pan',
+                      legend=dict(orientation='h', yanchor='top', y=1.0, xanchor='left', x=0.0, bgcolor='rgba(255,255,255,0.85)'))
     return fig
 
-# ----------------------------------------------------------------------------- tampilan
+
+DESKRIPSI = {'Prioritas Pembangunan': 'Kemiskinan tinggi dan pendidikan penduduk dewasa rendah',
+             'Menengah': 'Mendekati rata-rata Jawa Timur di semua indikator',
+             'Sejahtera Tinggi': 'Wilayah perkotaan dengan kesejahteraan tertinggi'}
+
+
+def kartu_cluster(data, labels=URUTAN, dengan_anggota=True):
+    for lab in labels:
+        d = data[data.label == lab].sort_values('P0', ascending=False)
+        anggota = ', '.join(d['nama_wilayah'].str.replace('Kabupaten ', ''))
+        st.markdown(f"""
+<div class="kartu" style="--w:{WARNA[lab]}">
+  <div class="kepala"><div><div class="nama">{lab}</div><div class="ringkas">{DESKRIPSI[lab]}</div></div>
+    <div class="besar">{len(d)}<small>wilayah</small></div></div>
+  <table class="statistik">
+    <tr><td>Penduduk miskin</td><td>{koma(d.P0.mean())}%</td></tr>
+    <tr><td>Lama sekolah</td><td>{koma(d.RLS.mean())} th</td></tr>
+    <tr><td>Pengeluaran/kapita</td><td>Rp{koma(d.PENGELUARAN.mean() / 1000, 1)} jt/th</td></tr>
+    <tr><td>IPM</td><td>{koma(d.IPM.mean())}</td></tr>
+  </table>
+  {f'<div class="anggota">{anggota}</div>' if dengan_anggota else ''}
+</div>""", unsafe_allow_html=True)
+
+
+def koma(x, d=2):
+    return f'{x:,.{d}f}'.replace(',', '_').replace('.', ',').replace('_', '.')
+
+
+def pengantar(teks):
+    st.markdown(f'<p class="pengantar">{teks}</p>', unsafe_allow_html=True)
+
+
+# ----------------------------------------------------------------------------- data
 data_mentah, info_mentah, raw, langkah_dp = muat_data()
 hasil = jalankan_model()
 data = hasil['data']
 
-st.sidebar.title('Cluster Kesejahteraan Jatim')
-st.sidebar.caption('FP Data Mining · Kelas B · Kelompok 01')
-halaman = st.sidebar.radio('Halaman', [
-    'Beranda', 'Data & Preparation', 'EDA', 'Seleksi Variabel (TPT)', 'Penentuan Jumlah Cluster',
-    'Hasil Cluster', 'Peta Sebaran', 'Validasi & Stabilitas', 'Wilayah Transisi'])
-st.sidebar.markdown('---')
-st.sidebar.caption('Sumber data: BPS RI & BPS Provinsi Jawa Timur, tahun 2025. Peta: GADM v4.0.')
 
+# ----------------------------------------------------------------------------- halaman
+def beranda():
+    st.markdown('<p class="judul-hero">Madura dan Tapal Kuda menjadi kantong prioritas pembangunan Jawa Timur</p>',
+                unsafe_allow_html=True)
+    st.markdown(f'<p class="lede">Pengelompokan {len(data)} kabupaten/kota dengan K-Means berdasarkan kemiskinan, '
+                'pendidikan, kesehatan, dan pengeluaran per kapita (data BPS 2025).</p>', unsafe_allow_html=True)
+    try:
+        tampil(gambar_peta(muat_geojson(), data, 'label', tinggi=470, potong=True))
+    except Exception as e:
+        st.error(f'Peta belum dapat dimuat: {e}. Pastikan file peta_jatim_kabkota.geojson ada di repositori.')
+    kolom = st.columns(3, gap='medium')
+    for kol, lab in zip(kolom, URUTAN):
+        with kol:
+            kartu_cluster(data, [lab])
 
-def kartu_cluster():
-    cols = st.columns(3)
-    for col, lab in zip(cols, URUTAN):
-        d = data[data.label == lab]
-        col.markdown(f"<div style='border-left:6px solid {WARNA[lab]};padding:6px 12px'>"
-                     f"<b>{lab}</b><br><span style='font-size:28px'>{len(d)}</span> wilayah<br>"
-                     f"P0 rata-rata {d.P0.mean():.2f}% · IPM {d.IPM.mean():.2f}</div>", unsafe_allow_html=True)
-
-
-if halaman == 'Beranda':
-    st.title('Analisis Cluster Kesejahteraan Kabupaten/Kota di Provinsi Jawa Timur')
-    st.markdown('Menggunakan **K-Means** sebagai dasar penentuan **prioritas pembangunan daerah** · data BPS 2025 · 38 kabupaten/kota')
-    kartu_cluster()
-    st.markdown('')
-    c1, c2, c3, c4 = st.columns(4)
+    st.subheader('Kualitas pengelompokan')
     m = hasil['metrik']
-    c1.metric('Silhouette', f"{m['Silhouette']:.3f}")
-    c2.metric('Davies-Bouldin Index', f"{m['DBI']:.3f}")
-    c3.metric('Calinski-Harabasz', f"{m['CHI']:.1f}")
-    c4.metric('ARI K-Means vs Ward', f"{m['ARI K-Means vs Ward']:.3f}")
-    st.subheader('Alur CRISP-DM')
-    st.markdown("""
-1. **Business Understanding** — kesejahteraan antar kabupaten/kota timpang; task: *cluster analysis* (data tanpa label).
-2. **Data Understanding** — 7 tabel mentah BPS 2025, pemeriksaan kualitas data, EDA 6 indikator.
-3. **Data Preparation** — pemisahan blok Jatim, penyeragaman nama, penggabungan, seleksi variabel (TPT dikeluarkan), standardisasi Z-score.
-4. **Modeling** — K-Means k = 3 (model utama), Ward sebagai pengecek konsistensi.
-5. **Evaluation** — Silhouette, DBI, CHI, stabilitas bootstrap, validasi eksternal dengan IPM.
-6. **Deployment** — dashboard ini.
-""")
-    st.info('Variabel clustering: P0, UHH, HLS, RLS, Pengeluaran per kapita. IPM dipakai sebagai validasi eksternal; '
-            'TPT dikeluarkan dari model utama berdasarkan analisis sensitivitas (lihat halaman Seleksi Variabel).')
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric('Silhouette', koma(m['Silhouette'], 3), border=True,
+              help='Seberapa cocok wilayah dengan cluster-nya (−1 s.d. 1). Makin tinggi makin baik.')
+    c2.metric('Davies-Bouldin', koma(m['DBI'], 3), border=True,
+              help='Rasio sebaran dalam cluster terhadap jarak antar cluster. Makin rendah makin baik.')
+    c3.metric('Calinski-Harabasz', koma(m['CHI'], 1), border=True,
+              help='Rasio variansi antar cluster terhadap dalam cluster. Makin tinggi makin baik.')
+    c4.metric('Kesamaan dengan Ward', koma(m['ARI K-Means vs Ward'], 3), border=True,
+              help='Adjusted Rand Index antara K-Means dan Hierarchical Ward. 1 berarti pengelompokannya identik.')
 
-elif halaman == 'Data & Preparation':
-    st.header('Data Understanding & Data Preparation')
+    st.subheader('Alur analisis (CRISP-DM)')
+    st.markdown("""
+1. **Pemahaman masalah.** Kesejahteraan antar kabupaten/kota timpang; data tidak berlabel sehingga dipakai *cluster analysis*.
+2. **Pemahaman data.** Tujuh tabel mentah BPS 2025 diperiksa kualitasnya, lalu dieksplorasi.
+3. **Persiapan data.** Blok Jawa Timur dipisahkan, nama diseragamkan, tabel digabung, TPT dikeluarkan, data distandardisasi.
+4. **Pemodelan.** K-Means dengan k = 3; Hierarchical Ward dipakai untuk mengecek konsistensi.
+5. **Evaluasi.** Silhouette, DBI, CHI, uji stabilitas bootstrap, dan validasi dengan IPM.
+6. **Penyajian.** Dashboard ini.
+""")
+
+
+def halaman_data():
+    st.title('Data dan persiapan')
+    pengantar('Tujuh tabel mentah dari BPS tahun 2025 dibersihkan dan digabung menjadi satu tabel berisi 38 kabupaten/kota.')
     st.subheader('Dataset mentah')
     st.dataframe(info_mentah, width='stretch', hide_index=True)
-    pilih = st.selectbox('Lihat isi file mentah', list(FILES))
+    pilih = st.selectbox('Lihat isi file mentah', list(FILES), format_func=lambda k: f'{k}: {FILES[k]}')
     st.dataframe(raw[pilih].head(15), width='stretch', hide_index=True)
-    st.subheader('Masalah kualitas data yang ditemukan')
-    st.markdown("""
-- Tabel UHH, HLS, RLS, dan Pengeluaran mencakup **seluruh Indonesia** (579 baris).
-- Tabel P0, TPT, dan IPM memuat **baris agregat "Jawa Timur"**.
-- **Format nama tidak seragam**: "Kabupaten Pacitan" vs "Pacitan".
+    kiri, kanan = st.columns(2, gap='large')
+    with kiri:
+        st.subheader('Masalah yang ditemukan')
+        st.markdown("""
+- Tabel UHH, HLS, RLS, dan pengeluaran berisi **seluruh Indonesia** (579 baris).
+- Tabel P0, TPT, dan IPM memuat **baris total "Jawa Timur"**.
+- **Format nama berbeda**: "Kabupaten Pacitan" dan "Pacitan".
 - Nilai kosong ditulis **"-"** (wilayah Papua di tabel nasional).
 - Ada **nama wilayah ganda** antar provinsi, sehingga blok Jawa Timur diambil berdasarkan posisi.
 """)
-    st.subheader('Langkah Data Preparation')
-    st.dataframe(langkah_dp, width='stretch', hide_index=True)
-    st.subheader('Data bersih (38 kabupaten/kota)')
+    with kanan:
+        st.subheader('Langkah persiapan')
+        st.dataframe(langkah_dp, width='stretch', hide_index=True)
+    st.subheader('Data bersih')
     st.dataframe(data_mentah, width='stretch', hide_index=True)
 
-elif halaman == 'EDA':
-    st.header('Exploratory Data Analysis')
-    desk = data[INDIKATOR_6].describe().T
-    desk['CV (%)'] = desk['std'] / desk['mean'] * 100
-    st.subheader('Statistik deskriptif')
-    st.dataframe(desk.round(2), width='stretch')
-    st.caption('CV = koefisien variasi; makin besar makin timpang antar wilayah.')
 
-    f = st.selectbox('Pilih indikator', INDIKATOR_6 + ['IPM'], format_func=lambda x: KET[x])
-    c1, c2 = st.columns(2)
-    c1.plotly_chart(px.histogram(data, x=f, nbins=12, color='tipe', marginal='box', title=f'Distribusi {KET[f]}'),
-                    width='stretch')
-    urut = data.sort_values(f)
-    c2.plotly_chart(px.bar(urut, x=f, y='nama_wilayah', color='tipe', orientation='h', height=750,
-                           title=f'Peringkat {KET[f]}'), width='stretch')
+def eda():
+    st.title('Eksplorasi data')
+    pengantar('Kemiskinan paling timpang antar wilayah (koefisien variasi 44%), sedangkan umur harapan hidup paling merata.')
+    t1, t2, t3, t4 = st.tabs(['Statistik', 'Sebaran dan peringkat', 'Korelasi', 'Kabupaten vs kota'])
+    with t1:
+        desk = data[INDIKATOR_6].describe().T
+        desk['CV (%)'] = desk['std'] / desk['mean'] * 100
+        st.dataframe(desk.round(2), width='stretch')
+        st.caption('CV = koefisien variasi; makin besar makin timpang antar wilayah.')
+    with t2:
+        f = st.selectbox('Indikator', INDIKATOR_6 + ['IPM'], format_func=lambda x: KET[x])
+        a, b = st.columns(2, gap='large')
+        with a:
+            fig = px.histogram(data, x=f, nbins=12, color='tipe', marginal='box', color_discrete_map=WARNA_TIPE,
+                               title=f'Sebaran {KET[f].lower()}')
+            tampil(fig)
+        with b:
+            urut = data.sort_values(f)
+            fig = px.bar(urut, x=f, y=urut['nama_wilayah'].str.replace('Kabupaten ', 'Kab. '), color='tipe',
+                         orientation='h', height=760, color_discrete_map=WARNA_TIPE, title=f'Peringkat {KET[f].lower()}')
+            fig.update_yaxes(title='')
+            tampil(fig)
+    with t3:
+        kor = data[INDIKATOR_6].corr().round(2)
+        fig = px.imshow(kor, text_auto=True, color_continuous_scale='RdBu_r', zmin=-1, zmax=1, aspect='auto',
+                        title='Korelasi Pearson antar indikator')
+        tampil(fig)
+        st.markdown('RLS berkorelasi kuat dengan pengeluaran (0,87) dan kemiskinan (−0,82). '
+                    'TPT justru searah dengan indikator kesejahteraan; lihat halaman **Seleksi variabel**.')
+    with t4:
+        st.dataframe(data.groupby('tipe')[INDIKATOR_6].mean().round(2), width='stretch')
+        st.markdown('Kota unggul di hampir semua indikator, **kecuali TPT** yang justru lebih tinggi di kota.')
 
-    st.subheader('Korelasi antar indikator')
-    kor = data[INDIKATOR_6].corr().round(2)
-    st.plotly_chart(px.imshow(kor, text_auto=True, color_continuous_scale='RdBu_r', zmin=-1, zmax=1, aspect='auto'),
-                    width='stretch')
-    st.subheader('Kabupaten vs kota')
-    st.dataframe(data.groupby('tipe')[INDIKATOR_6].mean().round(2), width='stretch')
-    st.markdown('Kota unggul di hampir semua indikator, **kecuali TPT** yang justru lebih tinggi di kota.')
 
-elif halaman == 'Seleksi Variabel (TPT)':
-    st.header('Seleksi Variabel: Mengapa TPT Tidak Dipakai di Model Utama')
-    kor = data[INDIKATOR_6].corr()['TPT'].drop('TPT').round(3)
-    c1, c2 = st.columns([1, 2])
-    c1.subheader('Korelasi TPT')
-    c1.dataframe(kor.rename('r'), width='stretch')
-    c2.plotly_chart(px.scatter(data, x='TPT', y='P0', color='tipe', hover_name='nama_wilayah', trendline=None,
-                               title='TPT vs persentase penduduk miskin'), width='stretch')
-    st.markdown('TPT berkorelasi **negatif** dengan kemiskinan dan **positif** dengan indikator kesejahteraan lain: '
-                'wilayah yang lebih sejahtera justru memiliki pengangguran terbuka lebih tinggi. Di Jawa Timur, TPT lebih '
-                'mencerminkan struktur pasar kerja perkotaan vs perdesaan daripada kesejahteraan.')
+def seleksi():
+    st.title('Seleksi variabel')
+    pengantar('TPT dikeluarkan dari model utama karena lebih mencerminkan struktur pasar kerja kota dan desa '
+              'daripada kesejahteraan.')
+    a, b = st.columns([1, 2], gap='large')
+    with a:
+        st.subheader('Korelasi TPT')
+        st.dataframe(data[INDIKATOR_6].corr()['TPT'].drop('TPT').round(3).rename('r'), width='stretch')
+    with b:
+        fig = px.scatter(data, x='TPT', y='P0', color='tipe', hover_name='nama_wilayah', color_discrete_map=WARNA_TIPE,
+                         labels={'TPT': 'TPT (%)', 'P0': 'Penduduk miskin (%)'},
+                         title='Makin tinggi TPT, makin rendah kemiskinan')
+        fig.update_traces(marker_size=10)
+        tampil(fig)
     st.subheader('Analisis sensitivitas (k = 3)')
     st.dataframe(hasil['sens'], width='stretch', hide_index=True)
     st.subheader('Wilayah yang berpindah cluster bila TPT dikeluarkan')
     st.dataframe(hasil['pindah'], width='stretch', hide_index=True)
-    ev = hasil['ev6'][['k', 'silhouette', 'DBI', 'CHI']].merge(hasil['ev5'][['k', 'silhouette', 'DBI', 'CHI']],
-                                                               on='k', suffixes=(' (6 var)', ' (5 var)'))
-    st.subheader('Perbandingan metrik untuk k = 2–8')
-    st.dataframe(ev.round(3), width='stretch', hide_index=True)
+    st.caption('Kelima kabupaten ber-TPT rendah sehingga ikut terdorong ke cluster prioritas saat TPT dipakai.')
+    with st.expander('Perbandingan metrik untuk k = 2 sampai 8'):
+        ev = hasil['ev6'][['k', 'silhouette', 'DBI', 'CHI']].merge(hasil['ev5'][['k', 'silhouette', 'DBI', 'CHI']],
+                                                                   on='k', suffixes=(' (6 var)', ' (5 var)'))
+        st.dataframe(ev.round(3), width='stretch', hide_index=True)
 
-elif halaman == 'Penentuan Jumlah Cluster':
-    st.header('Penentuan Jumlah Cluster (5 indikator)')
+
+def penentuan_k():
+    st.title('Penentuan jumlah cluster')
     ev = hasil['ev5']
-    c = st.columns(4)
-    for col, (kol, judul) in zip(c, [('inertia', 'Elbow (inertia)'), ('silhouette', 'Silhouette ↑'), ('DBI', 'Davies-Bouldin ↓'), ('CHI', 'Calinski-Harabasz ↑')]):
-        fig = px.line(ev, x='k', y=kol, markers=True, title=judul)
-        fig.add_vline(x=3, line_dash='dot', line_color='grey')
-        col.plotly_chart(fig, width='stretch')
+    pengantar('Dipilih k = 3: DBI terendah dan CHI tertinggi ada di k = 3, dan tiga kelompok bisa dibaca sebagai '
+              'prioritas tinggi, sedang, dan rendah.')
+    grafik = st.columns(4)
+    for kol, (nama, judul) in zip(grafik, [('inertia', 'Elbow (inertia)'), ('silhouette', 'Silhouette ↑'),
+                                          ('DBI', 'Davies-Bouldin ↓'), ('CHI', 'Calinski-Harabasz ↑')]):
+        with kol:
+            fig = px.line(ev, x='k', y=nama, markers=True, title=judul, height=300)
+            fig.update_traces(line_color=AKSEN, marker_size=8)
+            fig.add_vline(x=3, line_dash='dot', line_color='#8A9AA6')
+            fig.update_layout(title_font_size=13, yaxis_title='')
+            tampil(fig)
+    st.caption('↑ makin tinggi makin baik; ↓ makin rendah makin baik. Garis titik-titik menandai k = 3.')
     st.dataframe(ev.round(3), width='stretch', hide_index=True)
     st.markdown(f"""
-**k = 3 dipilih** karena:
-- DBI terendah dan CHI tertinggi berada pada k = 3; Silhouette k = 3 ({ev.loc[ev.k == 3, 'silhouette'].iat[0]:.3f}) hampir setara k = 2 ({ev.loc[ev.k == 2, 'silhouette'].iat[0]:.3f}).
-- Elbow: penurunan inertia melandai setelah k = 3.
-- Dendrogram Ward: jarak penggabungan terakhir {', '.join(f'{v:.2f}' for v in hasil['Z_last'])} (menjadi 1, 2, 3, 4 cluster).
-- 3 kelompok dapat diterjemahkan menjadi prioritas tinggi–sedang–rendah; mulai k = 4 muncul cluster sangat kecil.
+- Silhouette k = 3 ({ev.loc[ev.k == 3, 'silhouette'].iat[0]:.3f}) hampir setara k = 2 ({ev.loc[ev.k == 2, 'silhouette'].iat[0]:.3f}).
+- Penurunan inertia melandai setelah k = 3.
+- Dendrogram Ward: jarak penggabungan terakhir {', '.join(f'{v:.2f}' for v in hasil['Z_last'])} (menjadi 1, 2, 3, dan 4 cluster).
+- Mulai k = 4 muncul cluster yang sangat kecil dan kualitasnya turun tajam.
 """)
 
-elif halaman == 'Hasil Cluster':
-    st.header('Hasil Clustering K-Means (k = 3)')
-    kartu_cluster()
-    st.subheader('Profil cluster (rata-rata, skala asli)')
-    profil = data.groupby('label')[INDIKATOR_6 + ['IPM']].mean().loc[URUTAN]
-    profil.insert(0, 'jumlah', data.groupby('label').size().loc[URUTAN])
-    profil.loc['Rata-rata Jawa Timur'] = [len(data)] + data[INDIKATOR_6 + ['IPM']].mean().tolist()
-    st.dataframe(profil.round(2), width='stretch')
-    st.caption('TPT dan IPM ditampilkan sebagai informasi, tidak dipakai dalam clustering.')
 
-    cz = data.groupby('label')[FITUR].mean().loc[URUTAN]
-    cz = (cz - data[FITUR].mean()) / data[FITUR].std(ddof=0)
-    st.plotly_chart(px.imshow(cz.round(2), text_auto=True, color_continuous_scale='RdBu_r', zmin=-2.5, zmax=2.5,
-                              aspect='auto', title='Profil cluster dalam Z-score (0 = rata-rata Jawa Timur)'),
-                    width='stretch')
+def hasil_cluster():
+    st.title('Hasil cluster')
+    pengantar('K-Means dengan k = 3 pada lima indikator. Nama cluster diurutkan dari rata-rata kemiskinan tertinggi.')
+    kolom = st.columns(3, gap='medium')
+    for kol, lab in zip(kolom, URUTAN):
+        with kol:
+            kartu_cluster(data, [lab], dengan_anggota=False)
+    t1, t2, t3 = st.tabs(['Profil', 'Ruang PCA', 'Anggota'])
+    with t1:
+        profil = data.groupby('label')[INDIKATOR_6 + ['IPM']].mean().loc[URUTAN]
+        profil.insert(0, 'jumlah', data.groupby('label').size().loc[URUTAN])
+        profil.loc['Rata-rata Jawa Timur'] = [len(data)] + data[INDIKATOR_6 + ['IPM']].mean().tolist()
+        st.dataframe(profil.round(2), width='stretch')
+        st.caption('TPT dan IPM hanya ditampilkan sebagai informasi, tidak dipakai dalam clustering.')
+        cz = data.groupby('label')[FITUR].mean().loc[URUTAN]
+        cz = (cz - data[FITUR].mean()) / data[FITUR].std(ddof=0)
+        fig = px.imshow(cz.round(2), text_auto=True, color_continuous_scale='RdBu_r', zmin=-2.5, zmax=2.5, aspect='auto',
+                        title='Jarak tiap cluster dari rata-rata Jawa Timur (Z-score)')
+        fig.update_yaxes(title='')
+        tampil(fig)
+        f = st.selectbox('Bandingkan indikator', FITUR + ['TPT', 'IPM'], format_func=lambda x: KET[x])
+        fig = px.box(data, x='label', y=f, color='label', points='all', hover_name='nama_wilayah',
+                     category_orders={'label': URUTAN}, color_discrete_map=WARNA, title=KET[f])
+        fig.update_layout(showlegend=False, xaxis_title='')
+        tampil(fig)
+    with t2:
+        v = hasil['pca_var'] * 100
+        fig = px.scatter(data, x='PC1', y='PC2', color='label', hover_name='nama_wilayah',
+                         text=data['nama_wilayah'].str.replace('Kabupaten ', ''), height=620,
+                         category_orders={'label': URUTAN}, color_discrete_map=WARNA,
+                         labels={'PC1': f'PC1 ({v[0]:.1f}%), makin ke kanan makin sejahtera', 'PC2': f'PC2 ({v[1]:.1f}%)'})
+        fig.update_traces(textposition='top center', textfont_size=9, marker_size=11)
+        tampil(fig)
+    with t3:
+        lab = st.radio('Cluster', URUTAN, horizontal=True)
+        st.dataframe(data.loc[data.label == lab, ['nama_wilayah'] + FITUR + ['TPT', 'IPM', 'silhouette']]
+                     .sort_values('P0', ascending=False).round(3), width='stretch', hide_index=True)
 
-    f = st.selectbox('Bandingkan indikator per cluster', FITUR + ['TPT', 'IPM'], format_func=lambda x: KET[x])
-    st.plotly_chart(px.box(data, x='label', y=f, color='label', points='all', hover_name='nama_wilayah',
-                           category_orders={'label': URUTAN}, color_discrete_map=WARNA), width='stretch')
 
-    st.subheader('Visualisasi PCA 2 dimensi')
-    v = hasil['pca_var'] * 100
-    fig = px.scatter(data, x='PC1', y='PC2', color='label', hover_name='nama_wilayah', text=data['nama_wilayah'].str.replace('Kabupaten ', ''),
-                     category_orders={'label': URUTAN}, color_discrete_map=WARNA, height=600,
-                     labels={'PC1': f'PC1 ({v[0]:.1f}%) — makin ke kanan makin sejahtera', 'PC2': f'PC2 ({v[1]:.1f}%)'})
-    fig.update_traces(textposition='top center', textfont_size=9, marker_size=11)
-    st.plotly_chart(fig, width='stretch')
-    st.subheader('Anggota cluster')
-    lab = st.radio('Pilih cluster', URUTAN, horizontal=True)
-    st.dataframe(data.loc[data.label == lab, ['nama_wilayah'] + FITUR + ['TPT', 'IPM', 'silhouette']]
-                 .sort_values('P0', ascending=False).round(3), width='stretch', hide_index=True)
-
-elif halaman == 'Peta Sebaran':
-    st.header('Peta Sebaran Cluster Kesejahteraan')
+def peta():
+    st.title('Peta sebaran')
+    pengantar('Arahkan kursor ke wilayah untuk melihat angkanya. Pilih indikator untuk mewarnai peta berdasarkan nilainya.')
     try:
         geo = muat_geojson()
-        warna_ind = st.selectbox('Warnai peta berdasarkan', ['label'] + FITUR + ['TPT', 'IPM'],
-                                 format_func=lambda x: 'Cluster' if x == 'label' else KET[x])
-        st.plotly_chart(gambar_peta(geo, data, warna_ind), width='stretch')
+        warna = st.selectbox('Warnai peta berdasarkan', ['label'] + FITUR + ['TPT', 'IPM'],
+                             format_func=lambda x: 'Cluster' if x == 'label' else KET[x])
+        tampil(gambar_peta(geo, data, warna, tinggi=560, potong=True))
         tidak = set(data['kode_bps']) - {f['properties']['kode_bps'] for f in geo['features']}
         if tidak:
             st.warning('Tidak ditemukan di peta: ' + ', '.join(data.loc[data.kode_bps.isin(tidak), 'nama_wilayah']))
-        st.markdown('Cluster **Prioritas Pembangunan** terkonsentrasi di **Pulau Madura** dan kawasan **Tapal Kuda** '
-                    '(Probolinggo, Bondowoso, Situbondo), sedangkan **Sejahtera Tinggi** didominasi wilayah kota.')
     except Exception as e:
-        st.error(f'Peta tidak dapat dimuat: {e}')
-    st.caption('Batas wilayah: GADM v4.0 (repositori mahendrayudha/indonesia-geojson).')
+        st.error(f'Peta belum dapat dimuat: {e}. Pastikan file peta_jatim_kabkota.geojson ada di repositori.')
+    st.caption('Batas wilayah: GADM v4.0 (repositori mahendrayudha/indonesia-geojson). Pulau Bawean (Gresik) dan '
+               'Kepulauan Masalembu (Sumenep) di utara tidak ditampilkan agar daratan utama terlihat jelas.')
 
-elif halaman == 'Validasi & Stabilitas':
-    st.header('Evaluasi & Validasi')
+
+def validasi():
+    st.title('Validasi dan stabilitas')
+    pengantar('Pengelompokan diuji dari tiga sisi: konsistensi dengan metode lain, ketahanan terhadap perubahan data, '
+              'dan kesesuaian dengan IPM resmi BPS.')
     m = hasil['metrik']
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric('Silhouette', f"{m['Silhouette']:.3f}")
-    c2.metric('DBI', f"{m['DBI']:.3f}")
-    c3.metric('CHI', f"{m['CHI']:.1f}")
-    c4.metric('ARI K-Means vs Ward', f"{m['ARI K-Means vs Ward']:.3f}")
-    st.subheader('Konsistensi K-Means vs Ward')
-    st.dataframe(pd.crosstab(data['label'], pd.Series(hasil['ward'], name='Ward').map(NAMA_CLUSTER).values,
-                             rownames=['K-Means'], colnames=['Ward']), width='stretch')
-    st.caption('Ward dipakai sebagai pengecek konsistensi, bukan untuk menentukan algoritma terbaik.')
+    c = st.columns(4)
+    c[0].metric('Silhouette', koma(m['Silhouette'], 3), border=True)
+    c[1].metric('Davies-Bouldin', koma(m['DBI'], 3), border=True)
+    c[2].metric('Calinski-Harabasz', koma(m['CHI'], 1), border=True)
+    c[3].metric('Kesamaan dengan Ward', koma(m['ARI K-Means vs Ward'], 3), border=True)
+    t1, t2, t3, t4 = st.tabs(['K-Means vs Ward', 'Silhouette per wilayah', 'Stabilitas bootstrap', 'Validasi IPM'])
+    with t1:
+        st.dataframe(pd.crosstab(data['label'], pd.Series(hasil['ward'], name='Ward').map(NAMA_CLUSTER).values,
+                                 rownames=['K-Means'], colnames=['Ward']), width='stretch')
+        st.caption('Ward dipakai untuk mengecek konsistensi, bukan untuk memilih algoritma terbaik.')
+    with t2:
+        s = data.sort_values(['cluster', 'silhouette'])
+        fig = px.bar(s, x='silhouette', y=s['nama_wilayah'].str.replace('Kabupaten ', 'Kab. '), color='label',
+                     orientation='h', height=780, color_discrete_map=WARNA, category_orders={'label': URUTAN})
+        fig.update_yaxes(title='')
+        tampil(fig)
+    with t3:
+        with st.spinner('Menghitung 500 sampel bootstrap...'):
+            tabel, ari = stabilitas_bootstrap()
+        st.dataframe(tabel, width='stretch', hide_index=True)
+        st.markdown(f'Rata-rata ARI bootstrap **{ari.mean():.3f}** (median {np.median(ari):.3f}). '
+                    'Ketiga cluster tetap terbentuk walaupun data diresampling.')
+    with t4:
+        H, p = stats.kruskal(*[data.loc[data.label == lab, 'IPM'] for lab in URUTAN])
+        st.markdown(f'Kruskal-Wallis: H = **{H:.2f}**, p = **{p:.1e}**, epsilon² = {H / (len(data) - 1):.2f}. '
+                    'IPM berbeda nyata antar cluster.')
+        st.dataframe(pd.crosstab(data['label'], data['kategori_IPM']).loc[URUTAN], width='stretch')
+        fig = px.box(data, x='label', y='IPM', color='label', points='all', hover_name='nama_wilayah',
+                     category_orders={'label': URUTAN}, color_discrete_map=WARNA)
+        fig.update_layout(showlegend=False, xaxis_title='')
+        tampil(fig)
 
-    st.subheader('Silhouette per wilayah')
-    s = data.sort_values(['cluster', 'silhouette'])
-    st.plotly_chart(px.bar(s, x='silhouette', y='nama_wilayah', color='label', orientation='h', height=750,
-                           color_discrete_map=WARNA, category_orders={'label': URUTAN}), width='stretch')
 
-    st.subheader('Stabilitas bootstrap (500 resampling)')
-    with st.spinner('Menghitung stabilitas...'):
-        tabel, ari = stabilitas_bootstrap()
-    st.dataframe(tabel, width='stretch', hide_index=True)
-    st.write(f'ARI bootstrap: rata-rata **{ari.mean():.3f}**, median {np.median(ari):.3f}')
-
-    st.subheader('Validasi eksternal dengan IPM')
-    H, p = stats.kruskal(*[data.loc[data.label == lab, 'IPM'] for lab in URUTAN])
-    st.write(f'Kruskal-Wallis: H = **{H:.2f}**, p = **{p:.1e}**, epsilon² = {H / (len(data) - 1):.2f}')
-    st.dataframe(pd.crosstab(data['label'], data['kategori_IPM']).loc[URUTAN], width='stretch')
-    st.plotly_chart(px.box(data, x='label', y='IPM', color='label', points='all', hover_name='nama_wilayah',
-                           category_orders={'label': URUTAN}, color_discrete_map=WARNA), width='stretch')
-
-elif halaman == 'Wilayah Transisi':
-    st.header('Wilayah Transisi')
-    st.markdown('Wilayah dengan **silhouette rendah (< 0,2)** atau yang **berpindah cluster** pada analisis sensitivitas TPT. '
-                'Kondisinya mendekati cluster lain sehingga perlu perhatian khusus dalam perencanaan.')
+def transisi():
+    st.title('Wilayah transisi')
+    pengantar('Wilayah di perbatasan dua cluster: silhouette di bawah 0,2 atau berpindah cluster saat TPT dikeluarkan. '
+              'Kondisinya perlu dipantau agar tidak tertinggal.')
     tr = data.loc[(data.silhouette < 0.2) | data.berpindah_tanpa_TPT,
                   ['nama_wilayah', 'label', 'silhouette', 'berpindah_tanpa_TPT', 'P0', 'RLS', 'PENGELUARAN', 'IPM']].sort_values('silhouette')
     st.dataframe(tr.round(3), width='stretch', hide_index=True)
-    rata_prioritas = data.loc[data.label == 'Prioritas Pembangunan', 'P0'].mean()
-    st.markdown(f'Rata-rata P0 cluster Prioritas Pembangunan: **{rata_prioritas:.2f}%**; rata-rata Jawa Timur: **{data.P0.mean():.2f}%**.')
+    prioritas = data.loc[data.label == 'Prioritas Pembangunan']
+    st.markdown(f'Sebagai pembanding, rata-rata cluster Prioritas Pembangunan: kemiskinan **{prioritas.P0.mean():.2f}%** '
+                f'dan lama sekolah **{prioritas.RLS.mean():.2f} tahun**. Rata-rata Jawa Timur: kemiskinan **{data.P0.mean():.2f}%**.')
+
+
+# ----------------------------------------------------------------------------- navigasi
+navigasi = st.navigation({
+    'Ringkasan': [st.Page(beranda, title='Beranda', icon=':material/home:', default=True)],
+    'Data': [st.Page(halaman_data, title='Data dan persiapan', icon=':material/database:', url_path='data'),
+             st.Page(eda, title='Eksplorasi data', icon=':material/query_stats:', url_path='eksplorasi'),
+             st.Page(seleksi, title='Seleksi variabel', icon=':material/filter_alt:', url_path='seleksi-variabel')],
+    'Model': [st.Page(penentuan_k, title='Jumlah cluster', icon=':material/tune:', url_path='jumlah-cluster'),
+              st.Page(hasil_cluster, title='Hasil cluster', icon=':material/hub:', url_path='hasil-cluster'),
+              st.Page(validasi, title='Validasi', icon=':material/verified:', url_path='validasi')],
+    'Wilayah': [st.Page(peta, title='Peta sebaran', icon=':material/map:', url_path='peta'),
+                st.Page(transisi, title='Wilayah transisi', icon=':material/swap_horiz:', url_path='wilayah-transisi')],
+})
+with st.sidebar:
+    st.markdown('**Atlas Kesejahteraan Jawa Timur**')
+    st.markdown('<p class="sumber">Final Project Data Mining, Kelas B, Kelompok 01.<br>'
+                'Data: BPS RI dan BPS Provinsi Jawa Timur, 2025.<br>Peta: GADM v4.0.</p>', unsafe_allow_html=True)
+navigasi.run()
