@@ -13,7 +13,7 @@ Analisis Cluster Kesejahteraan Kabupaten/Kota di Provinsi Jawa Timur Menggunakan
 | `requirements.txt` | Library Python yang dibutuhkan. |
 | `.streamlit/config.toml` | Tema warna dan pengaturan server (mengaktifkan folder `static/`). |
 | `static/fonts/` | Huruf Plus Jakarta Sans (lisensi SIL Open Font License, dari paket @fontsource). |
-| `static/bg.jpg` | Latar belakang orisinal (siluet peta Jawa Timur yang diburamkan) untuk efek glassmorphism. |
+| `static/logo.svg`, `static/logo-ikon.svg` | Logo aplikasi di sidebar. |
 
 ## Halaman aplikasi
 

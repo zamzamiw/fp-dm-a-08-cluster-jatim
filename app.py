@@ -23,7 +23,7 @@ from sklearn.metrics import (adjusted_rand_score, calinski_harabasz_score, davie
                              silhouette_samples, silhouette_score)
 from sklearn.preprocessing import StandardScaler
 
-st.set_page_config(page_title='Atlas Kesejahteraan Jawa Timur', page_icon=':material/map:', layout='wide')
+st.set_page_config(page_title='Atlas Kesejahteraan Jawa Timur', page_icon=':material/map:', layout='wide', initial_sidebar_state='expanded')
 
 # ----------------------------------------------------------------------------- konstanta
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -246,7 +246,7 @@ def muat_geojson():
 # ----------------------------------------------------------------------------- gaya tampilan (glassmorphism)
 import plotly.io as pio
 
-TEKS, REDUP, AKSEN = '#F3EEE8', 'rgba(243,238,232,0.62)', '#F28C38'
+TEKS, REDUP, AKSEN = '#F2EDE8', 'rgba(242,237,232,0.66)', '#F28C38'
 GRID = 'rgba(255,255,255,0.08)'
 WARNA_TIPE = {'Kabupaten': '#9AA7B2', 'Kota': AKSEN}
 REDUP_PETA = 'rgba(255,255,255,0.10)'
@@ -259,93 +259,146 @@ pio.templates['kaca'] = go.layout.Template(layout=dict(
     xaxis=dict(gridcolor=GRID, zerolinecolor='rgba(255,255,255,0.2)', linecolor='rgba(255,255,255,0.2)'),
     yaxis=dict(gridcolor=GRID, zerolinecolor='rgba(255,255,255,0.2)', linecolor='rgba(255,255,255,0.2)'),
     legend=dict(title_text='', orientation='h', yanchor='bottom', y=1.02, xanchor='left', x=0, bgcolor='rgba(0,0,0,0)'),
-    hoverlabel=dict(font_family='Plus Jakarta Sans, sans-serif', bgcolor='rgba(28,24,22,0.95)', font_color=TEKS,
+    hoverlabel=dict(font_family='Plus Jakarta Sans, sans-serif', bgcolor='rgba(34,31,29,0.96)', font_color=TEKS,
                     bordercolor='rgba(255,255,255,0.2)'),
     coloraxis=dict(colorbar=dict(outlinewidth=0, tickfont=dict(color=REDUP))),
     margin=dict(l=10, r=10, t=78, b=10)))
 pio.templates.default = 'plotly_dark+kaca'
 
-st.markdown("""
-<style>
-@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 400; font-display: swap; src: url('app/static/fonts/plus-jakarta-sans-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 500 600; font-display: swap; src: url('app/static/fonts/plus-jakarta-sans-latin-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 700; font-display: swap; src: url('app/static/fonts/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 800 900; font-display: swap; src: url('app/static/fonts/plus-jakarta-sans-latin-800-normal.woff2') format('woff2'); }
+from pathlib import Path
+import base64
 
-.stApp :is(p, li, label, h1, h2, h3, h4, h5, h6, td, th, a, button, input, textarea, div, span):not([data-testid="stIconMaterial"]):not([class*="material"]):not(.ikon) {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-.stApp { background: #120F0E url('app/static/bg.jpg') center / cover fixed; }
-.stApp::before { content: ''; position: fixed; inset: 0; background: linear-gradient(180deg, rgba(10,8,7,0.15), rgba(10,8,7,0.45)); pointer-events: none; }
-[data-testid="stHeader"] { background: transparent; }
-[data-testid="stMainBlockContainer"] { padding-top: 4.6rem; max-width: 1340px; }
+BASIS = Path(__file__).parent
+
+
+@st.cache_resource
+def css_font():
+    # Font disematkan langsung (base64) agar tetap tampil walau folder static tidak disajikan
+    aturan = []
+    for berat, file in [('400', '400'), ('500 600', '500'), ('700', '700'), ('800 900', '800')]:
+        p = BASIS / 'static' / 'fonts' / f'plus-jakarta-sans-latin-{file}-normal.woff2'
+        if p.exists():
+            src = 'data:font/woff2;base64,' + base64.b64encode(p.read_bytes()).decode()
+            aturan.append(f"@font-face {{ font-family: 'Plus Jakarta Sans'; font-weight: {berat}; font-display: swap; "
+                          f"src: url('{src}') format('woff2'); }}")
+    return '\n'.join(aturan)
+
+
+CSS = """
+:root { --teks: #F2EDE8; --redup: rgba(242,237,232,0.66); --aksen: #F28C38;
+  --kaca: rgba(30,28,27,0.58); --garis: rgba(255,255,255,0.09); }
+.stApp :is(p, li, label, h1, h2, h3, h4, h5, h6, td, th, a, button, input, textarea, div, span):not([data-testid="stIconMaterial"]):not([class*="material"]) {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+
+/* latar: abu-abu arang bergradasi dengan bidang diagonal lembut dan cahaya oranye (tanpa file gambar) */
+.stApp { color: var(--teks);
+  background:
+    radial-gradient(900px 520px at 88% -8%, rgba(242,140,56,0.22), transparent 62%),
+    radial-gradient(700px 520px at 8% 108%, rgba(242,140,56,0.10), transparent 60%),
+    linear-gradient(118deg, transparent 0 46%, rgba(255,255,255,0.045) 46% 63%, transparent 63% 100%),
+    linear-gradient(152deg, rgba(255,255,255,0.07) 0 22%, transparent 22% 100%),
+    linear-gradient(28deg, transparent 0 74%, rgba(0,0,0,0.16) 74% 100%),
+    linear-gradient(135deg, #4B4643 0%, #3A3633 42%, #2B2826 100%) fixed !important; }
+[data-testid="stHeader"] { background: transparent !important; }
+[data-testid="stMainBlockContainer"] { padding-top: 2.2rem; max-width: 1380px; }
+
+/* warna teks dipaksa agar terbaca di tema apa pun */
+.stApp [data-testid="stMarkdownContainer"] :is(p, li, span, strong, b, td, th),
+.stApp [data-testid="stWidgetLabel"] p, .stApp h1, .stApp h2, .stApp h3 { color: var(--teks) !important; }
+.stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] p { color: var(--redup) !important; }
 h1 { font-weight: 800 !important; letter-spacing: -0.025em; }
-h2, h3 { font-weight: 700 !important; letter-spacing: -0.01em; }
 
-/* navigasi atas berbentuk kapsul kaca */
-[data-testid="stTopNav"] { background: rgba(255,255,255,0.07); backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%); border: 1px solid rgba(255,255,255,0.14); border-radius: 999px;
-  padding: 4px 10px; box-shadow: 0 8px 30px rgba(0,0,0,0.30); }
+/* sidebar kiri */
+[data-testid="stSidebar"] { background: rgba(26,24,23,0.82) !important; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-right: 1px solid var(--garis); }
+[data-testid="stSidebar"] * { color: var(--teks); }
+[data-testid="stSidebarNav"] { padding-top: 0.4rem; }
+[data-testid="stNavSectionHeader"], [data-testid="stNavSectionHeader"] * { color: rgba(242,237,232,0.5) !important; font-size: 0.78rem !important; font-weight: 600 !important; }
+[data-testid="stSidebarNavLink"] { border-radius: 12px; padding: 8px 12px; margin: 2px 0; transition: background 120ms ease; }
+[data-testid="stSidebarNavLink"]:hover { background: rgba(255,255,255,0.07) !important; }
+[data-testid="stSidebarNavLink"] span { color: rgba(242,237,232,0.86) !important; font-size: 0.93rem; }
+[data-testid="stSidebarNavLink"][aria-current="page"] { background: rgba(255,255,255,0.10) !important; box-shadow: inset 3px 0 0 var(--aksen); }
+[data-testid="stSidebarNavLink"][aria-current="page"] span { color: #FFFFFF !important; font-weight: 700; }
+[data-testid="stSidebarNavLink"][aria-current="page"] [data-testid="stIconMaterial"] { color: var(--aksen) !important; }
+[data-testid="stSidebarNavLink"] [data-testid="stIconMaterial"] { color: rgba(242,237,232,0.7) !important; }
+.info-sidebar { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid var(--garis);
+  font-size: 0.82rem; line-height: 1.5; color: var(--redup); }
+.info-sidebar b { color: var(--teks); }
 
 /* panel kaca */
-[class*="st-key-kaca"] { background: rgba(255,255,255,0.065) !important; backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%); border: 1px solid rgba(255,255,255,0.13) !important;
-  border-radius: 24px !important; box-shadow: 0 12px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.10);
-  padding: 20px 22px !important; }
-[data-testid="stMetric"] { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12) !important;
-  border-radius: 18px; padding: 14px 16px; backdrop-filter: blur(16px); }
+[class*="st-key-kaca"] { background: var(--kaca) !important; backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%); border: 1px solid var(--garis) !important;
+  border-radius: 18px !important; box-shadow: 0 10px 30px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.06);
+  padding: 18px 20px !important; }
+[data-testid="stMetric"] { background: var(--kaca); border: 1px solid var(--garis) !important; border-radius: 16px; padding: 14px 16px; backdrop-filter: blur(16px); }
+[data-testid="stMetric"] * { color: var(--teks) !important; }
+[data-testid="stMetricLabel"] p { color: var(--redup) !important; }
 [data-testid="stMetricValue"] { font-weight: 800; font-variant-numeric: tabular-nums; }
-[data-testid="stTabs"] [role="tablist"] { gap: 4px; border-bottom: none; }
+
+/* tab, pilihan, dan input */
+[data-testid="stTabs"] [role="tablist"] { gap: 6px; border-bottom: none; }
 [data-testid="stTabs"] [role="tab"] { background: rgba(255,255,255,0.06); border-radius: 999px; padding: 6px 16px; }
-[data-testid="stTabs"] [role="tab"][aria-selected="true"] { background: rgba(242,140,56,0.22); }
+[data-testid="stTabs"] [role="tab"] p { color: var(--redup) !important; }
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] { background: var(--aksen); }
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] p { color: #1F150D !important; font-weight: 700; }
 [data-testid="stTabs"] [data-baseweb="tab-highlight"], [data-testid="stTabs"] [data-baseweb="tab-border"] { display: none; }
-[data-testid="stDataFrame"] { border-radius: 14px; overflow: hidden; }
-[data-testid="stExpander"] details { background: rgba(255,255,255,0.05); border-radius: 16px; border-color: rgba(255,255,255,0.12); }
+[data-testid="stButtonGroup"] button { background: rgba(255,255,255,0.06) !important; border: 1px solid var(--garis) !important; }
+[data-testid="stButtonGroup"] button p { color: var(--teks) !important; }
+[data-testid="stButtonGroup"] button[kind*="Active"], [data-testid="stButtonGroup"] button[aria-checked="true"] { background: var(--aksen) !important; border-color: var(--aksen) !important; }
+[data-testid="stButtonGroup"] button[kind*="Active"] p, [data-testid="stButtonGroup"] button[aria-checked="true"] p { color: #1F150D !important; font-weight: 700; }
+[data-baseweb="select"] > div { background: rgba(255,255,255,0.07) !important; border-color: var(--garis) !important; color: var(--teks) !important; }
+[data-baseweb="select"] * { color: var(--teks) !important; }
+[data-testid="stRadio"] label p { color: var(--teks) !important; }
+[data-testid="stDataFrame"] { border-radius: 12px; overflow: hidden; border: 1px solid var(--garis); }
+[data-testid="stExpander"] details { background: rgba(255,255,255,0.05); border-radius: 14px; border-color: var(--garis); }
+[data-testid="stExpander"] summary p { color: var(--teks) !important; }
+[data-testid="stPageLink"] a { background: rgba(255,255,255,0.06); border-radius: 12px; }
+[data-testid="stPageLink"] a p { color: var(--aksen) !important; font-weight: 700; }
 
 /* elemen buatan sendiri */
-.judul-hal { font-size: clamp(1.9rem, 3vw, 2.5rem) !important; font-weight: 800 !important; letter-spacing: -0.03em;
-  line-height: 1.1 !important; color: #F3EEE8; margin: 0 0 0.3rem 0; }
-.sub-hal { color: rgba(243,238,232,0.66) !important; font-size: 1rem !important; max-width: 70ch; margin: 0 0 1rem 0; }
-.judul-panel { font-weight: 700 !important; font-size: 1.05rem !important; color: #F3EEE8; margin: 0 0 2px 0; }
-.ket-panel { color: rgba(243,238,232,0.6) !important; font-size: 0.86rem !important; margin: 0 0 10px 0; }
-.kpi-baris { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.kpi { display: flex; gap: 12px; align-items: center; padding: 6px 4px; }
-.kpi .bulat { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
-  background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); }
-.kpi .bulat svg { width: 20px; height: 20px; stroke: #F3EEE8; fill: none; stroke-width: 1.8; }
-.kpi .label { font-size: 0.78rem; color: rgba(243,238,232,0.62); }
-.kpi .nilai { font-size: 1.28rem; font-weight: 800; color: #F3EEE8; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.jalur-hal { color: var(--redup) !important; font-size: 0.8rem !important; margin: 0 !important; }
+.judul-hal { font-size: clamp(1.7rem, 2.6vw, 2.2rem) !important; font-weight: 800 !important; letter-spacing: -0.03em;
+  line-height: 1.15 !important; color: var(--teks) !important; margin: 0 0 0.3rem 0 !important; }
+.sub-hal { color: var(--redup) !important; font-size: 0.98rem !important; max-width: 72ch; margin: 0 0 1rem 0 !important; }
+.judul-panel { font-weight: 700 !important; font-size: 1.02rem !important; color: var(--teks) !important; margin: 0 0 2px 0 !important; }
+.ket-panel { color: var(--redup) !important; font-size: 0.85rem !important; margin: 0 0 10px 0 !important; }
+.kpi-baris { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 2px; }
+.kpi { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; background: var(--kaca);
+  border: 1px solid var(--garis); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 8px 24px rgba(0,0,0,0.18); }
+.kpi .bulat { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,0.08); }
+.kpi .bulat svg { width: 20px; height: 20px; stroke: var(--aksen); fill: none; stroke-width: 1.9; }
+.kpi .label { font-size: 0.78rem; color: var(--redup); }
+.kpi .nilai { font-size: 1.3rem; font-weight: 800; color: var(--teks); font-variant-numeric: tabular-nums; line-height: 1.2; }
 .batang { margin: 9px 0 13px; }
-.batang .atas { display: flex; justify-content: space-between; font-size: 0.85rem; color: rgba(243,238,232,0.75); }
-.batang .atas b { color: #F3EEE8; font-variant-numeric: tabular-nums; }
+.batang .atas { display: flex; justify-content: space-between; font-size: 0.85rem; color: rgba(242,237,232,0.78); }
+.batang .atas b { color: var(--teks); font-variant-numeric: tabular-nums; }
 .batang .jalur { position: relative; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.10); margin-top: 6px; }
-.batang .isi { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, rgba(242,140,56,0.55), #F28C38); }
-.batang .rata { position: absolute; top: -4px; width: 2px; height: 16px; background: #F3EEE8; border-radius: 2px; opacity: 0.8; }
-.kartu-wilayah { border-radius: 20px; padding: 18px 20px; color: #fff; position: relative; overflow: hidden;
-  background: linear-gradient(135deg, var(--a) 0%, var(--b) 100%); box-shadow: 0 14px 34px rgba(0,0,0,0.35); margin: 6px 0 14px; }
+.batang .isi { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, rgba(242,140,56,0.6), #F28C38); }
+.batang .rata { position: absolute; top: -4px; width: 2px; height: 16px; background: #FFFFFF; border-radius: 2px; opacity: 0.85; }
+.kartu-wilayah { border-radius: 18px; padding: 18px 20px; color: #fff; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, var(--a) 0%, var(--b) 100%); box-shadow: 0 14px 30px rgba(0,0,0,0.28); margin: 6px 0 14px; }
 .kartu-wilayah::after { content: ''; position: absolute; right: -40px; top: -40px; width: 170px; height: 170px; border-radius: 50%;
   background: radial-gradient(circle, rgba(255,255,255,0.35), rgba(255,255,255,0)); }
+.kartu-wilayah div, .kartu-wilayah b, .kartu-wilayah span { color: #fff !important; }
 .kartu-wilayah .nm { font-weight: 800; font-size: 1.18rem; }
 .kartu-wilayah .lb { font-size: 0.78rem; opacity: 0.85; }
-.kartu-wilayah .bawah { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 26px; }
+.kartu-wilayah .bawah { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 24px; }
 .kartu-wilayah .besar { font-size: 1.9rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.lencana { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 99px;
-  background: rgba(255,255,255,0.22); margin-top: 6px; }
+.lencana { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,0.22); margin-top: 6px; }
 .statistik { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.statistik td { padding: 6px 0; border: none !important; border-top: 1px solid rgba(255,255,255,0.08) !important; color: rgba(243,238,232,0.72); background: transparent !important; }
-.statistik td:last-child { text-align: right; color: #F3EEE8; font-weight: 700; }
-.baris-transisi { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px;
-  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); margin-bottom: 8px; }
-.baris-transisi .av { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-  font-weight: 800; font-size: 0.85rem; color: #fff; }
+.statistik td { padding: 6px 0; border: none !important; border-top: 1px solid rgba(255,255,255,0.08) !important; color: var(--redup) !important; background: transparent !important; }
+.statistik td:last-child { text-align: right; color: var(--teks) !important; font-weight: 700; }
+.baris-transisi { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.07); margin-bottom: 8px; }
+.baris-transisi .av { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; color: #fff; }
 .baris-transisi .tx { flex: 1; min-width: 0; }
-.baris-transisi .tx b { display: block; font-size: 0.9rem; color: #F3EEE8; }
-.baris-transisi .tx span { font-size: 0.76rem; color: rgba(243,238,232,0.6); }
-.baris-transisi .pil { flex: none; background: #F28C38; color: #1B130D; font-weight: 800; font-size: 0.78rem; padding: 4px 10px; border-radius: 99px; }
-.kaki { color: rgba(243,238,232,0.5) !important; font-size: 0.8rem !important; margin-top: 1.2rem; }
-@media (max-width: 900px) { .kpi-baris { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-</style>
-""", unsafe_allow_html=True)
+.baris-transisi .tx b { display: block; font-size: 0.9rem; color: var(--teks); }
+.baris-transisi .tx span { font-size: 0.76rem; color: var(--redup); }
+.baris-transisi .pil { flex: none; background: var(--aksen); color: #1F150D; font-weight: 800; font-size: 0.78rem; padding: 4px 10px; border-radius: 99px; }
+.kaki { color: rgba(242,237,232,0.5) !important; font-size: 0.8rem !important; margin-top: 1.2rem; }
+@media (max-width: 1000px) { .kpi-baris { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+"""
+st.markdown(f'<style>\n{css_font()}\n{CSS}\n</style>', unsafe_allow_html=True)
 
 IKON = {  # ikon garis sederhana (SVG) untuk KPI
     'wilayah': '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -376,7 +429,7 @@ def judul_panel(judul, ket=None):
 
 
 def tampil(fig, tinggi=None):
-    if fig.layout.title.text is None:
+    if fig.layout.title.text is None and fig.layout.margin.t is None:
         fig.update_layout(margin=dict(t=40))
     fig.update_layout(legend_title_text='')
     if tinggi:
@@ -414,7 +467,7 @@ def gambar_peta(geo, data, kolom, tinggi=600, potong=True, sorot=None):
         if tampil_legenda:
             sudah.add(grup)
         fig.add_trace(go.Scatter(x=xs, y=ys, fill='toself', mode='lines', fillcolor=warna,
-                                 line=dict(color='rgba(20,16,14,0.85)', width=0.7), hoveron='fills', hoverinfo='text',
+                                 line=dict(color='rgba(40,36,34,0.9)', width=0.7), hoveron='fills', hoverinfo='text',
                                  text=teks, name=grup or r['nama_wilayah'], legendgroup=grup, showlegend=tampil_legenda,
                                  legendrank=URUTAN.index(grup) + 1 if grup else 1000))
     if kolom != 'label':
@@ -470,7 +523,7 @@ def donat(sorot):
     n = len(data) if sorot is None else int(jumlah[sorot])
     fig.add_annotation(text=f'<b>{n}</b><br><span style="font-size:12px;color:{REDUP}">dari {len(data)} wilayah</span>',
                        showarrow=False, font=dict(size=30, color=TEKS))
-    fig.update_layout(showlegend=False, margin=dict(l=0, r=0, t=0, b=0), height=230)
+    fig.update_layout(showlegend=False, margin=dict(l=0, r=0, t=0, b=0), height=250)
     return fig
 
 
@@ -478,7 +531,7 @@ def kartu_wilayah_html(r):
     warna = WARNA[r['label']]
     rank_p0 = int(data['P0'].rank(ascending=False, method='min')[data.nama_wilayah == r['nama_wilayah']].iat[0])
     rank_ipm = int(data['IPM'].rank(ascending=False, method='min')[data.nama_wilayah == r['nama_wilayah']].iat[0])
-    kartu = (f'<div class="kartu-wilayah" style="--a:{warna};--b:rgba(20,16,14,0.85)">'
+    kartu = (f'<div class="kartu-wilayah" style="--a:{warna};--b:rgba(34,30,28,0.92)">'
              f'<div class="lb">Kode wilayah BPS {r["kode_bps"]}</div><div class="nm">{r["nama_wilayah"]}</div>'
              f'<span class="lencana">{r["label"]}</span>'
              f'<div class="bawah"><div><div class="lb">Kategori IPM</div><b>{r["kategori_IPM"]}</b></div>'
@@ -518,26 +571,16 @@ def beranda():
     sorot = None if pilih in (None, 'Semua') else pilih
     sub = data if sorot is None else data[data.label == sorot]
 
-    utama, samping = st.columns([2.05, 1], gap='medium')
+    html(kpi_html(sub))
+    st.write('')
+    utama, samping = st.columns([2, 1], gap='medium')
     with utama:
-        with panel('kpi'):
-            html(kpi_html(sub))
         with panel('peta'):
             judul_panel('Peta cluster', 'Arahkan kursor ke wilayah untuk melihat angkanya.')
             try:
-                tampil(gambar_peta(muat_geojson(), data, 'label', tinggi=330, sorot=sorot))
+                tampil(gambar_peta(muat_geojson(), data, 'label', tinggi=380, sorot=sorot))
             except Exception as e:
                 st.error(f'Peta belum dapat dimuat: {e}. Pastikan file peta_jatim_kabkota.geojson ada di repositori.')
-        a, b = st.columns([1.35, 1], gap='medium')
-        with a:
-            with panel('indikator'):
-                judul_panel('Posisi terhadap seluruh wilayah',
-                            'Batang = rata-rata kelompok terpilih pada rentang terendah–tertinggi; garis putih = rata-rata Jawa Timur.')
-                html(batang_html(sub))
-        with b:
-            with panel('donat'):
-                judul_panel('Porsi wilayah', sorot or 'Semua cluster')
-                tampil(donat(sorot))
     with samping:
         with panel('profil'):
             judul_panel('Profil wilayah')
@@ -546,6 +589,17 @@ def beranda():
                 st.session_state['wilayah'] = opsi[0]
             nama = st.selectbox('Pilih wilayah', opsi, key='wilayah', label_visibility='collapsed')
             html(kartu_wilayah_html(data.loc[data.nama_wilayah == nama].iloc[0]))
+    a, b, c = st.columns([1.25, 0.9, 1.25], gap='medium')
+    with a:
+        with panel('indikator'):
+            judul_panel('Posisi terhadap seluruh wilayah',
+                        'Batang = rata-rata kelompok terpilih pada rentang terendah–tertinggi; garis putih = rata-rata Jawa Timur.')
+            html(batang_html(sub))
+    with b:
+        with panel('donat'):
+            judul_panel('Porsi wilayah', sorot or 'Semua cluster')
+            tampil(donat(sorot))
+    with c:
         with panel('transisi'):
             judul_panel('Wilayah transisi', 'Silhouette terendah: paling dekat ke cluster lain.')
             html(transisi_html())
@@ -669,7 +723,7 @@ def hasil_cluster():
         d = data[data.label == lab]
         with kol:
             with panel(f'c_{URUTAN.index(lab)}'):
-                html(f'<p class="judul-panel" style="color:{WARNA[lab]}">{lab}</p>'
+                html(f'<p class="judul-panel" style="color:{WARNA[lab]} !important">{lab}</p>'
                      f'<p class="ket-panel">{len(d)} wilayah</p>'
                      '<table class="statistik">'
                      f'<tr><td>Penduduk miskin</td><td>{koma(d.P0.mean())}%</td></tr>'
@@ -787,9 +841,17 @@ HALAMAN = {
     'transisi': st.Page(transisi, title='Wilayah transisi', icon=':material/swap_horiz:', url_path='wilayah-transisi'),
 }
 navigasi = st.navigation({
-    'Dashboard': [HALAMAN['beranda']],
+    'Ringkasan': [HALAMAN['beranda']],
     'Data': [HALAMAN['data'], HALAMAN['eda'], HALAMAN['seleksi']],
     'Model': [HALAMAN['k'], HALAMAN['hasil'], HALAMAN['validasi']],
     'Wilayah': [HALAMAN['peta'], HALAMAN['transisi']],
-}, position='top')
+}, position='sidebar', expanded=True)
+
+try:
+    st.logo(str(BASIS / 'static' / 'logo.svg'), size='large', icon_image=str(BASIS / 'static' / 'logo-ikon.svg'))
+except Exception:
+    pass
+with st.sidebar:
+    st.markdown('<div class="info-sidebar"><b>Final Project Data Mining</b><br>Kelas B, Kelompok 01<br>'
+                'Data BPS 2025, 38 kabupaten/kota</div>', unsafe_allow_html=True)
 navigasi.run()
