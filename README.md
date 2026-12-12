@@ -13,12 +13,13 @@ Analisis Cluster Kesejahteraan Kabupaten/Kota di Provinsi Jawa Timur Menggunakan
 | `requirements.txt` | Library Python yang dibutuhkan. |
 | `.streamlit/config.toml` | Tema warna dan pengaturan server (mengaktifkan folder `static/`). |
 | `static/fonts/` | Huruf Plus Jakarta Sans (lisensi SIL Open Font License, dari paket @fontsource). |
+| `static/bg.jpg` | Latar belakang orisinal (siluet peta Jawa Timur yang diburamkan) untuk efek glassmorphism. |
 
 ## Halaman aplikasi
 
 | Kelompok | Halaman | Isi |
 |---|---|---|
-| Ringkasan | Beranda | Temuan utama, peta cluster, ringkasan tiap cluster, kualitas model, alur CRISP-DM |
+| Dashboard | Dashboard | Interaktif: sorot cluster (KPI, peta, donat, dan posisi indikator ikut berubah), profil per kabupaten/kota, daftar wilayah transisi |
 | Data | Data dan persiapan | Data mentah, masalah kualitas data, langkah persiapan |
 | Data | Eksplorasi data | Statistik, sebaran, peringkat, korelasi, kabupaten vs kota |
 | Data | Seleksi variabel | Alasan TPT dikeluarkan dan analisis sensitivitas |
