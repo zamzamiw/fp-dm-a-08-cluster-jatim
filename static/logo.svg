@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="236" height="48" viewBox="0 0 236 48">
-  <rect x="2" y="4" width="40" height="40" rx="12" fill="#F28C38"/>
-  <path d="M22 35s-9-7.6-9-14.2A9 9 0 0 1 31 20.8C31 27.4 22 35 22 35z" fill="none" stroke="#1F150D" stroke-width="2.6" stroke-linejoin="round"/>
-  <circle cx="22" cy="20.6" r="3.2" fill="#1F150D"/>
-  <text x="54" y="23" font-family="Plus Jakarta Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="800" fill="#F2EDE8">Atlas Jatim</text>
-  <text x="54" y="40" font-family="Plus Jakarta Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#F2EDE8" fill-opacity="0.6">Cluster kesejahteraan 2025</text>
-</svg>
